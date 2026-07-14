@@ -31,10 +31,10 @@ export enum WelcomeTable {
 export type WelcomePageLastTab = 'examples' | 'all' | [string, Filter[]];
 
 export interface ExtensionConfigs {
-  ALLOWED_EXTENSIONS: Array<any>;
-  CSV_EXTENSIONS: Array<any>;
-  COLUMNAR_EXTENSIONS: Array<any>;
-  EXCEL_EXTENSIONS: Array<any>;
+  ALLOWED_EXTENSIONS: string[];
+  CSV_EXTENSIONS: string[];
+  COLUMNAR_EXTENSIONS: string[];
+  EXCEL_EXTENSIONS: string[];
   HAS_GSHEETS_INSTALLED: boolean;
   SCARF_ANALYTICS?: boolean;
 }
