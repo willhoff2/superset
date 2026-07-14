@@ -25,13 +25,17 @@ import {
   QueryFormMetric,
 } from '@superset-ui/core';
 import {
+  ControlStateMapping,
   getStandardizedControls,
   isStandardizedFormData,
   StandardizedControls,
   StandardizedFormDataInterface,
 } from '@superset-ui/chart-controls';
 import { getControlsState } from 'src/explore/store';
+import type { ExploreState } from 'src/explore/reducers/exploreReducer';
 import { getFormDataFromControls } from './getFormDataFromControls';
+
+type ExploreStateArg = Parameters<typeof getControlsState>[0];
 
 export const sharedMetricsKey = [
   'metric', // via sharedControls, scalar
@@ -222,10 +226,8 @@ export class StandardizedFormData {
 
   transform(
     targetVizType: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    exploreState: Record<string, any>,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): any {
+    exploreState: ExploreState,
+  ): { formData: QueryFormData; controlsState: ControlStateMapping } {
     /*
      * Transform form_data between different viz. Return new form_data and controlsState.
      * 1. get memorized form_data by viz type or get previous form_data
@@ -237,22 +239,23 @@ export class StandardizedFormData {
      * 7. to refresh validator message
      * */
     const latestFormData = this.getLatestFormData(targetVizType);
-    const publicFormData: Record<string, any> = {};
+    const publicFormData: Record<string, unknown> = {};
     publicControls.forEach(key => {
       if (key in exploreState.form_data) {
         publicFormData[key] = exploreState.form_data[key];
       }
     });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const targetControlsState = getControlsState(exploreState as any, {
-      ...latestFormData,
-      ...publicFormData,
-      viz_type: targetVizType,
-    });
+    const targetControlsState = getControlsState(
+      exploreState as unknown as ExploreStateArg,
+      {
+        ...latestFormData,
+        ...publicFormData,
+        viz_type: targetVizType,
+      },
+    ) as ControlStateMapping;
     StandardizedFormData.dropUnsupportedTimeShifts(targetControlsState);
     const targetFormData = {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ...getFormDataFromControls(targetControlsState as any),
+      ...getFormDataFromControls(targetControlsState),
       // Preserve dashboard context when switching viz types.
       ...(publicFormData.dashboardId && {
         dashboardId: publicFormData.dashboardId,
@@ -278,19 +281,21 @@ export class StandardizedFormData {
       getStandardizedControls().clear();
       rv = {
         formData: transformed,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        controlsState: getControlsState(exploreState as any, transformed),
+        controlsState: getControlsState(
+          exploreState as unknown as ExploreStateArg,
+          transformed,
+        ) as ControlStateMapping,
       };
     }
 
     // refresh validator message
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     rv.controlsState = getControlsState(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      { ...exploreState, controls: rv.controlsState } as any,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      rv.formData as any,
-    );
+      {
+        ...exploreState,
+        controls: rv.controlsState,
+      } as unknown as ExploreStateArg,
+      rv.formData,
+    ) as ControlStateMapping;
     return rv;
   }
 }
